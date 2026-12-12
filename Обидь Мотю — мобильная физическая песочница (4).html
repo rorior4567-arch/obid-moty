@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Обидь Мотю</title>
+    <style>
+        /* Базовый сброс и строгий портретный контейнер без белого экрана */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            min-height: 540px;
+            overflow: hidden;
+            touch-action: none;
+            background-color: #060913;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+        }
+
+        #gameRoot {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            min-height: 540px;
+            overflow: hidden;
+            touch-action: none;
+            background: radial-gradient(circle at 50% 25%, #172554 0%, #090d1a 58%, #04060d 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+
+        #phoneFrame {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            height: 100%;
+            min-height: 540px;
+            overflow: hidden;
+            touch-action: none;
+            background: #0b1120;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.75);
+        }
+
+        @media (min-width: 520px) {
+            #phoneFrame {
+                height: calc(100dvh - 16px);
+                min-height: 540px;
+                border-radius: 26px;
+                border: 2px solid rgba(148, 163, 184, 0.24);
+            }
+        }
+
+        #arenaCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            min-height: 540px;
+            display: block;
+            touch-action: none;
+            cursor: crosshair;
+            z-index: 1;
+        }
+
+        /* Верхний компактный HUD */
+        #topHud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            padding: 8px 8px 6px;
+            background: linear-gradient(180deg, rgba(6, 10, 22, 0.92) 0%, rgba(6, 10, 22, 0.65) 78%, rgba(6, 10, 22, 0) 100%);
+            pointer-events: none;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 0.2px;
+            color: #fde047;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+            white-space: nowrap;
+        }
+
+        .hud-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .hud-btn {
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.88);
+            color: #f8fafc;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 5px 7px;
+            cursor: pointer;
+            line-height: 1.1;
+            transition: transform 0.08s ease, background 0.15s ease;
+        }
+
+        .hud-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hud-btn.god-toggle.active {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: #ffffff;
+            border-color: #fde047;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+        }
+
+        .hud-btn.smoke-toggle.active {
+            background: linear-gradient(135deg, #0d9488, #10b981);
+            color: #ffffff;
+            border-color: #6ee7b7;
+        }
+
+        .hud-btn.custom-audio-btn.has-files {
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.75);
+        }
+
+        .stats-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            margin-top: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #e2e8f0;
+            pointer-events: none;
+        }
+
+        .stat-pill {
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 8px;
+            padding: 3px 6px;
+            white-space: nowrap;
+        }
+
+        .anger-wrap {
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #fca5a5;
+        }
+
+        .anger-track {
+            flex: 1;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            overflow: hidden;
+        }
+
+        .anger-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #facc15 0%, #f97316 55%, #ef4444 100%);
+            transition: width 0.12s linear;
+        }
+
+        /* Нижняя панель управления под большой палец на телефоне */
+        #bottomDock {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10;
+            padding: 7px 8px 9px;
+            background: linear-gradient(0deg, rgba(6, 10, 22, 0.95) 0%, rgba(6, 10, 22, 0.76) 80%, rgba(6, 10, 22, 0) 100%);
+            pointer-events: none;
+        }
+
+        .action-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 6px;
+            pointer-events: auto;
+        }
+
+        #joyPad {
+            position: relative;
+            width: 78px;
+            height: 78px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.88);
+            border: 2px solid rgba(148, 163, 184, 0.36);
+            touch-action: none;
+        }
+
+        #joyKnob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 32px;
+            height: 32px;
+            margin-left: -16px;
+            margin-top: -16px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #93c5fd, #2563eb);
+            border: 2px solid #eff6ff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+        }
+
+        .quick-actions {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+
+        .act-btn {
+            border: 1.5px solid rgba(255, 255, 255, 0.24);
+            border-radius: 11px;
+            padding: 7px 6px;
+            font-size: 11px;
+            font-weight: 900;
+            color: #ffffff;
+            cursor: pointer;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            transition: transform 0.08s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .act-btn:active {
+            transform: scale(0.95);
+        }
+
+        .kick-btn {
+            background: linear-gradient(135deg, #ea580c, #f97316);
+        }
+
+        .hit-btn {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+        }
+
+        .smoke-knock-btn {
+            background: linear-gradient(135deg, #0f766e, #14b8a6);
+        }
+
+        .gleb-btn {
+            background: linear-gradient(135deg, #6d28d9, #a855f7);
+        }
+
+        .god-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            pointer-events: auto;
+        }
+
+        .god-power-btn {
+            position: relative;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 6px 4px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #f8fafc;
+            background: rgba(30, 41, 59, 0.9);
+            cursor: pointer;
+            overflow: hidden;
+            text-align: center;
+            transition: transform 0.08s ease, opacity 0.15s ease;
+        }
+
+        .god-power-btn:active {
+            transform: scale(0.95);
+        }
+
+        .god-power-btn.locked {
+            opacity: 0.45;
+        }
+
+        .god-power-btn.ready {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.88), rgba(219, 39, 119, 0.88));
+            border-color: #f9a8d4;
+        }
+
+        .cd-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            color: #fde047;
+        }
+
+        .god-power-btn.cooling .cd-overlay {
+            display: flex;
+        }
+
+        /* Модальные окна — строго скрыты при старте */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-backdrop.is-open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 390px;
+            max-height: 84dvh;
+            overflow-y: auto;
+            border-radius: 20px;
+            background: #0f172a;
+            border: 2px solid rgba(148, 163, 184, 0.3);
+            padding: 15px;
+            color: #f8fafc;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 900;
+            color: #fde047;
+        }
+
+        .close-x {
+            border: none;
+            border-radius: 9px;
+            width: 28px;
+            height: 28px;
+            background: rgba(51, 65, 85, 0.9);
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .sound-slot-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 7px 8px;
+            border-radius: 12px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            margin-bottom: 6px;
+        }
+
+        .sound-slot-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .sound-slot-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sound-slot-sub {
+            font-size: 10px;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sound-slot-sub.active-custom {
+            color: #34d399;
+        }
+
+        .sound-slot-btns {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .slot-mini-btn {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: #334155;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 6px;
+            cursor: pointer;
+        }
+
+        .slot-mini-btn.upload {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            border-color: #93c5fd;
+        }
+
+        .record-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 10px;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.8);
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .help-list {
+            margin: 0 0 12px;
+            padding-left: 16px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #cbd5e1;
+        }
+
+        .help-list li {
+            margin-bottom: 5px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameRoot">
+        <div id="phoneFrame">
+            <canvas id="arenaCanvas"></canvas>
+
+            <!-- Скрытый input для загрузки аудиофайла в выбранный слот кнопки -->
+            <input id="customSoundFileInput" type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" style="display:none;">
+
+            <!-- Верхний компактный HUD -->
+            <header id="topHud">
+                <div class="hud-row">
+                    <h1 class="brand-title">Обидь Мотю</h1>
+                    <div class="hud-controls">
+                        <button type="button" id="antiSmokeToggleBtn" class="hud-btn smoke-toggle" onclick="toggleAntiSmoke()">🚭 Анти-дым: ВЫКЛ</button>
+                        <button type="button" id="godModeToggleBtn" class="hud-btn god-toggle" onclick="toggleGodMode()">⚡ Бог: ВЫКЛ</button>
+                        <button type="button" id="soundSlotsBtn" class="hud-btn custom-audio-btn" onclick="openModal('soundsModal')">🎵 Звуки кнопок</button>
+                        <button type="button" class="hud-btn" onclick="openModal('recordsModal')" title="Рекорды">🏆</button>
+                        <button type="button" class="hud-btn" onclick="openModal('helpModal')" title="Справка">?</button>
+                        <button type="button" id="muteToggleBtn" class="hud-btn" onclick="toggleMute()" title="Звук">🔊</button>
+                        <button type="button" class="hud-btn" onclick="resetGame()" title="Рестарт">↻</button>
+                    </div>
+                </div>
+
+                <div class="stats-strip">
+                    <span class="stat-pill" id="hudScore">Обида: 0</span>
+                    <span class="stat-pill" id="hudCombo">Комбо: x0</span>
+                    <span class="stat-pill" id="hudSmokeStats">🚭 Сбито: 0 | Затяжек: 0</span>
+                </div>
+
+                <div class="anger-wrap">
+                    <span>😡 Обида Моти</span>
+                    <div class="anger-track">
+                        <div id="angerBarFill" class="anger-fill"></div>
+                    </div>
+                    <span id="angerPctText">0%</span>
+                </div>
+            </header>
+
+            <!-- Нижняя панель управления под большой палец -->
+            <footer id="bottomDock">
+                <div class="action-row">
+                    <div id="joyPad" title="Джойстик">
+                        <div id="joyKnob"></div>
+                    </div>
+                    <div class="quick-actions">
+                        <button type="button" class="act-btn smoke-knock-btn" onclick="knockOutSmoke('🚭 Выбито!')">🚭 Выбить!</button>
+                        <button type="button" class="act-btn gleb-btn" onclick="glebStrikeMotya()">👊 Глеб ударил!</button>
+                        <button type="button" class="act-btn kick-btn" onclick="doKick()">🦵 Пинок</button>
+                        <button type="button" class="act-btn hit-btn" onclick="doPunch()">🥊 Удар</button>
+                    </div>
+                </div>
+
+                <div class="god-grid" id="godAbilitiesGrid">
+                    <button type="button" id="godBtn1" class="god-power-btn locked" onclick="useGodAbility(1)">
+                        <span>⚡ Молния [1]</span>
+                        <span class="cd-overlay" id="cdText1">0.0s</span>
+                    </button>
+                    <button type="button" id="godBtn2" class="god-power-btn locked" onclick="useGodAbility(2)">
+                        <span>🕳️ Чёрная дыра [2]</span>
+                        <span class="cd-overlay" id="cdText2">0.0s</span>
+                    </button>
+                    <button type="button" id="godBtn3" class="god-power-btn locked" onclick="useGodAbility(3)">
+                        <span>❄️ Слоу-мо [3]</span>
+                        <span class="cd-overlay" id="cdText3">0.0s</span>
+                    </button>
+                    <button type="button" id="godBtn4" class="god-power-btn locked" onclick="useGodAbility(4)">
+                        <span>🚀 Ракет-толчок [4]</span>
+                        <span class="cd-overlay" id="cdText4">0.0s</span>
+                    </button>
+                    <button type="button" id="godBtn5" class="god-power-btn locked" onclick="useGodAbility(5)">
+                        <span>👥 Клоны Моти [5]</span>
+                        <span class="cd-overlay" id="cdText5">0.0s</span>
+                    </button>
+                    <button type="button" id="godBtn6" class="god-power-btn locked" onclick="useGodAbility(6)">
+                        <span>🧹 Очистка [6]</span>
+                        <span class="cd-overlay" id="cdText6">0.0s</span>
+                    </button>
+                </div>
+            </footer>
+
+            <!-- Модальное окно индивидуальных звуков для каждой кнопки -->
+            <div id="soundsModal" class="modal-backdrop" onclick="onModalBackdropClick(event, 'soundsModal')">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2 class="modal-title">🎵 Свой звук на каждую кнопку</h2>
+                        <button type="button" class="close-x" onclick="closeModal('soundsModal')">✕</button>
+                    </div>
+                    <p style="margin:0 0 8px;font-size:11px;color:#cbd5e1;line-height:1.38;">
+                        Назначь свой файл (MP3, WAV, OGG) на любую кнопку или действие, проверь его кнопкой <b>▶</b> либо сбрось кнопкой <b>↺</b>.
+                    </p>
+                    <div id="soundSlotsContainer"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="hud-btn" onclick="clearAllCustomSounds()">Сбросить все</button>
+                        <button type="button" class="hud-btn god-toggle active" onclick="closeModal('soundsModal')">Готово</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Модальное окно рекордов (скрыто при старте) -->
+            <div id="recordsModal" class="modal-backdrop" onclick="onModalBackdropClick(event, 'recordsModal')">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2 class="modal-title">🏆 Рекорды и статистика</h2>
+                        <button type="button" class="close-x" onclick="closeModal('recordsModal')">✕</button>
+                    </div>
+                    <div class="record-row"><span>Макс. очков обиды</span><strong id="recMaxScore">0</strong></div>
+                    <div class="record-row"><span>Макс. комбо</span><strong id="recMaxCombo">0</strong></div>
+                    <div class="record-row"><span>Всего попаданий</span><strong id="recTotalHits">0</strong></div>
+                    <div class="record-row"><span>Сбито попыток покурить</span><strong id="recSmokesBlocked">0</strong></div>
+                    <div class="record-row"><span>Сделано затяжек Мотей</span><strong id="recPuffsDone">0</strong></div>
+                    <div class="modal-footer">
+                        <button type="button" class="hud-btn" onclick="resetRecords()">Сброс рекордов</button>
+                        <button type="button" class="hud-btn god-toggle active" onclick="closeModal('recordsModal')">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Модальное окно справки (скрыто при старте) -->
+            <div id="helpModal" class="modal-backdrop" onclick="onModalBackdropClick(event, 'helpModal')">
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h2 class="modal-title">📖 Как обижать Мотю</h2>
+                        <button type="button" class="close-x" onclick="closeModal('helpModal')">✕</button>
+                    </div>
+                    <ul class="help-list">
+                        <li><b>Тап / клик по арене:</b> бьёт или толкает Мотю и клонов; при попытке затяжки сбивает дым.</li>
+                        <li><b>Зажми и тяни:</b> перетаскивай Мотю и швыряй с набранной скоростью броска.</li>
+                        <li><b>«👊 Глеб ударил!» (клавиша G):</b> Глеб врывается сбоку и отвешивает Моте мощный удар со своим звуком и возгласом «Ай!».</li>
+                        <li><b>«🚭 Анти-дым» (клавиша S) и «🚭 Выбить!» (клавиша F):</b> Мотя пытается покурить — сбей предмет ударом, броском или кнопкой «Выбить!», иначе он сделает затяжку.</li>
+                        <li><b>«🎵 Звуки кнопок»:</b> свой аудиофайл на каждую кнопку и действие.</li>
+                        <li><b>Режим Бога (1–6):</b> ⚡ Молния, 🕳️ Чёрная дыра, ❄️ Слоу-мо, 🚀 Ракет-толчок, 👥 Клоны Моти, 🧹 Очистка.</li>
+                    </ul>
+                    <div class="modal-footer">
+                        <button type="button" class="hud-btn god-toggle active" onclick="closeModal('helpModal')">Понятно</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =================================================================
+            // 1. АУДИОСИСТЕМА: СИНТЕЗ «АЙ!» / ЭФФЕКТОВ И ЗВУКИ НА КАЖДУЮ КНОПКУ
+            // =================================================================
+            let audioCtx = null;
+            let isMuted = false;
+            let hasUserGesture = false;
+            let activeUploadSlotKey = null;
+
+            const SOUND_SLOTS = [
+                { key: 'kick', label: '🦵 Пинок', fallback: 'kick' },
+                { key: 'punch', label: '🥊 Удар', fallback: 'punch' },
+                { key: 'gleb_hit', label: '👊 Глеб ударил!', fallback: 'gleb_hit' },
+                { key: 'smoke_knock', label: '🚭 Выбить!', fallback: 'smoke_knock' },
+                { key: 'ouch', label: '😵 Ай! (удар/бросок)', fallback: 'ouch' },
+                { key: 'god_1', label: '⚡ Бог 1: Молния', fallback: 'lightning' },
+                { key: 'god_2', label: '🕳️ Бог 2: Чёрная дыра', fallback: 'hole' },
+                { key: 'god_3', label: '❄️ Бог 3: Слоу-мо', fallback: 'slow' },
+                { key: 'god_4', label: '🚀 Бог 4: Ракет-толчок', fallback: 'rocket' },
+                { key: 'god_5', label: '👥 Бог 5: Клоны Моти', fallback: 'power' },
+                { key: 'god_6', label: '🧹 Бог 6: Очистка', fallback: 'power' }
+            ];
+
+            const customSlotMap = Object.create(null);
+
+            function getCustomSlot(key) {
+                if (!customSlotMap[key]) {
+                    customSlotMap[key] = { url: null, fileName: '' };
+                }
+                return customSlotMap[key];
+            }
+
+            function ensureAudioReady() {
+                hasUserGesture = true;
+                if (isMuted) return null;
+                try {
+                    if (!audioCtx) {
+                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContextClass) {
+                            audioCtx = new AudioContextClass();
+                        }
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(function () {});
+                    }
+                    return audioCtx;
+                } catch (err) {
+                    return null;
+                }
+            }
+
+            function tryPlayCustomSlot(slotKey) {
+                if (isMuted || !hasUserGesture || !slotKey) return false;
+                const item = customSlotMap[slotKey];
+                if (!item || !item.url) return false;
+                try {
+                    const el = new Audio(item.url);
+                    el.volume = 0.92;
+                    const playPromise = el.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(function () {});
+                    }
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            // Синтез характерного «Ай!» через Web Audio API
+            function synthOuchVoice(pitchMult) {
+                if (isMuted || !hasUserGesture) return;
+                const ctx = ensureAudioReady();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+                    const mult = pitchMult || 1.0;
+
+                    const osc = ctx.createOscillator();
+                    const filter = ctx.createBiquadFilter();
+                    const gain = ctx.createGain();
+
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(235 * mult, now);
+                    osc.frequency.exponentialRampToValueAtTime(410 * mult, now + 0.06);
+                    osc.frequency.exponentialRampToValueAtTime(195 * mult, now + 0.21);
+
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(840 * mult, now);
+                    filter.frequency.linearRampToValueAtTime(1280 * mult, now + 0.07);
+                    filter.frequency.linearRampToValueAtTime(640 * mult, now + 0.21);
+                    filter.Q.setValueAtTime(3.0, now);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } catch (err) {}
+            }
+
+            function playActionSound(effectType, slotKey) {
+                if (isMuted || !hasUserGesture) return;
+                const resolvedSlot = slotKey || effectType;
+                if (tryPlayCustomSlot(resolvedSlot)) {
+                    return;
+                }
+
+                const ctx = ensureAudioReady();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+
+                    if (effectType === 'gleb_hit') {
+                        const bass = ctx.createOscillator();
+                        const bGain = ctx.createGain();
+                        bass.type = 'square';
+                        bass.frequency.setValueAtTime(165, now);
+                        bass.frequency.exponentialRampToValueAtTime(40, now + 0.22);
+                        bGain.gain.setValueAtTime(0.24, now);
+                        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                        bass.connect(bGain);
+                        bGain.connect(ctx.destination);
+                        bass.start(now);
+                        bass.stop(now + 0.25);
+                        synthOuchVoice(0.84);
+                        return;
+                    }
+
+                    if (effectType === 'ouch' || effectType === 'punch' || effectType === 'kick') {
+                        synthOuchVoice(effectType === 'kick' ? 0.9 : 1.05);
+                        const thud = ctx.createOscillator();
+                        const tGain = ctx.createGain();
+                        thud.type = 'triangle';
+                        thud.frequency.setValueAtTime(effectType === 'kick' ? 125 : 160, now);
+                        thud.frequency.exponentialRampToValueAtTime(45, now + 0.11);
+                        tGain.gain.setValueAtTime(0.18, now);
+                        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                        thud.connect(tGain);
+                        tGain.connect(ctx.destination);
+                        thud.start(now);
+                        thud.stop(now + 0.13);
+                        return;
+                    }
+
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    if (effectType === 'lightning') {
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(780, now);
+                        osc.frequency.exponentialRampToValueAtTime(115, now + 0.22);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+                        osc.start(now);
+                        osc.stop(now + 0.24);
+                    } else if (effectType === 'hole') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(290, now);
+                        osc.frequency.exponentialRampToValueAtTime(62, now + 0.34);
+                        gain.gain.setValueAtTime(0.2, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                        osc.start(now);
+                        osc.stop(now + 0.36);
+                    } else if (effectType === 'slow') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(510, now);
+                        osc.frequency.exponentialRampToValueAtTime(200, now + 0.25);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                        osc.start(now);
+                        osc.stop(now + 0.27);
+                    } else if (effectType === 'rocket') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(210, now);
+                        osc.frequency.exponentialRampToValueAtTime(860, now + 0.22);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+                        osc.start(now);
+                        osc.stop(now + 0.24);
+                    } else if (effectType === 'smoke_knock') {
+                        synthOuchVoice(1.14);
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(460, now);
+                        osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    } else if (effectType === 'puff') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(230, now);
+                        osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                        osc.start(now);
+                        osc.stop(now + 0.27);
+                    } else {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(440, now);
+                        osc.frequency.exponentialRampToValueAtTime(660, now + 0.12);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                        osc.start(now);
+                        osc.stop(now + 0.14);
+                    }
+                } catch (err) {}
+            }
+
+            function renderSoundSlotsModal() {
+                const container = document.getElementById('soundSlotsContainer');
+                const btn = document.getElementById('soundSlotsBtn');
+                const uploadedCount = SOUND_SLOTS.filter(function (s) {
+                    return Boolean(customSlotMap[s.key] && customSlotMap[s.key].url);
+                }).length;
+
+                if (btn) {
+                    btn.classList.toggle('has-files', uploadedCount > 0);
+                    btn.textContent = uploadedCount > 0 ? ('🎵 Звуки (' + uploadedCount + ')') : '🎵 Звуки кнопок';
+                }
+
+                if (!container) return;
+                container.innerHTML = '';
+
+                SOUND_SLOTS.forEach(function (slot) {
+                    const entry = getCustomSlot(slot.key);
+                    const hasCustom = Boolean(entry.url);
+
+                    const row = document.createElement('div');
+                    row.className = 'sound-slot-item';
+
+                    const info = document.createElement('div');
+                    info.className = 'sound-slot-info';
+
+                    const title = document.createElement('div');
+                    title.className = 'sound-slot-title';
+                    title.textContent = slot.label;
+
+                    const sub = document.createElement('div');
+                    sub.className = 'sound-slot-sub' + (hasCustom ? ' active-custom' : '');
+                    sub.textContent = hasCustom ? ('Файл: ' + entry.fileName) : 'Стандартный звук / синтез';
+
+                    info.appendChild(title);
+                    info.appendChild(sub);
+
+                    const btns = document.createElement('div');
+                    btns.className = 'sound-slot-btns';
+
+                    const testBtn = document.createElement('button');
+                    testBtn.type = 'button';
+                    testBtn.className = 'slot-mini-btn';
+                    testBtn.textContent = '▶';
+                    testBtn.title = 'Проверить звук';
+                    testBtn.onclick = function () {
+                        ensureAudioReady();
+                        playActionSound(slot.fallback, slot.key);
+                    };
+
+                    const chooseBtn = document.createElement('button');
+                    chooseBtn.type = 'button';
+                    chooseBtn.className = 'slot-mini-btn upload';
+                    chooseBtn.textContent = 'Файл';
+                    chooseBtn.title = 'Загрузить звук для этой кнопки';
+                    chooseBtn.onclick = function () {
+                        ensureAudioReady();
+                        activeUploadSlotKey = slot.key;
+                        const inputEl = document.getElementById('customSoundFileInput');
+                        if (inputEl) {
+                            inputEl.value = '';
+                            inputEl.click();
+                        }
+                    };
+
+                    const clearBtn = document.createElement('button');
+                    clearBtn.type = 'button';
+                    clearBtn.className = 'slot-mini-btn';
+                    clearBtn.textContent = '↺';
+                    clearBtn.title = 'Сбросить свой звук';
+                    clearBtn.onclick = function () {
+                        if (entry.url) {
+                            try { URL.revokeObjectURL(entry.url); } catch (e) {}
+                        }
+                        customSlotMap[slot.key] = { url: null, fileName: '' };
+                        renderSoundSlotsModal();
+                    };
+
+                    btns.appendChild(testBtn);
+                    btns.appendChild(chooseBtn);
+                    btns.appendChild(clearBtn);
+
+                    row.appendChild(info);
+                    row.appendChild(btns);
+                    container.appendChild(row);
+                });
+            }
+
+            window.clearAllCustomSounds = function () {
+                SOUND_SLOTS.forEach(function (slot) {
+                    const entry = customSlotMap[slot.key];
+                    if (entry && entry.url) {
+                        try { URL.revokeObjectURL(entry.url); } catch (e) {}
+                    }
+                    customSlotMap[slot.key] = { url: null, fileName: '' };
+                });
+                renderSoundSlotsModal();
+            };
+
+            window.toggleMute = function () {
+                ensureAudioReady();
+                isMuted = !isMuted;
+                const muteBtn = document.getElementById('muteToggleBtn');
+                if (muteBtn) muteBtn.textContent = isMuted ? '🔇' : '🔊';
+                if (!isMuted) playActionSound('power', 'god_5');
+            };
+
+            const fileInputEl = document.getElementById('customSoundFileInput');
+            if (fileInputEl) {
+                fileInputEl.addEventListener('change', function (e) {
+                    const files = e.target && e.target.files;
+                    const slotKey = activeUploadSlotKey;
+                    if (!slotKey || !files || !files.length) return;
+                    const chosen = files[0];
+                    const prev = getCustomSlot(slotKey);
+                    if (prev.url) {
+                        try { URL.revokeObjectURL(prev.url); } catch (err) {}
+                    }
+                    let objUrl = null;
+                    try {
+                        objUrl = URL.createObjectURL(chosen);
+                    } catch (err) {
+                        objUrl = null;
+                    }
+                    customSlotMap[slotKey] = {
+                        url: objUrl,
+                        fileName: chosen.name || 'custom-sound'
+                    };
+                    renderSoundSlotsModal();
+                    tryPlayCustomSlot(slotKey);
+                });
+            }
+
+            // =================================================================
+            // 2. РАЗМЕРЫ АРЕНЫ, ШАРНИРНЫЙ ЧЕЛОВЕЧЕК МОТИ, КЛОНЫ И ГЛЕБ
+            // =================================================================
+            const phoneFrameEl = document.getElementById('phoneFrame');
+            const canvasEl = document.getElementById('arenaCanvas');
+            const ctx = canvasEl.getContext('2d');
+
+            let viewW = 390;
+            let viewH = 680;
+
+            function getSafeTopY() {
+                return Math.max(96, Math.round(viewH * 0.16));
+            }
+
+            function getSafeBottomY() {
+                return Math.max(getSafeTopY() + 140, Math.round(viewH - Math.min(205, viewH * 0.27)));
+            }
+
+            function clampEntityInsideArena(ent) {
+                if (!ent) return;
+                const minX = 30;
+                const maxX = Math.max(minX + 40, viewW - 30);
+                const minY = getSafeTopY() + 34;
+                const maxY = Math.max(minY + 60, getSafeBottomY() - 10);
+
+                if (!Number.isFinite(ent.x)) ent.x = viewW * 0.5;
+                if (!Number.isFinite(ent.y)) ent.y = (minY + maxY) * 0.5;
+                if (!Number.isFinite(ent.vx)) ent.vx = 0;
+                if (!Number.isFinite(ent.vy)) ent.vy = 0;
+
+                if (ent.x < minX) {
+                    ent.x = minX;
+                    if (ent.vx < 0) ent.vx = -ent.vx * 0.65;
+                } else if (ent.x > maxX) {
+                    ent.x = maxX;
+                    if (ent.vx > 0) ent.vx = -ent.vx * 0.65;
+                }
+
+                if (ent.y < minY) {
+                    ent.y = minY;
+                    if (ent.vy < 0) ent.vy = -ent.vy * 0.55;
+                } else if (ent.y > maxY) {
+                    ent.y = maxY;
+                    if (ent.vy > 0) ent.vy = -ent.vy * 0.58;
+                }
+            }
+
+            function measureCanvasSize() {
+                const rect = phoneFrameEl ? phoneFrameEl.getBoundingClientRect() : null;
+                const vv = window.visualViewport;
+                const fallbackW = vv && vv.width ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 390);
+                const fallbackH = vv && vv.height ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 680);
+
+                const nextW = rect && rect.width >= 160 ? rect.width : Math.min(460, fallbackW);
+                const nextH = rect && rect.height >= 260 ? rect.height : Math.max(540, fallbackH);
+
+                viewW = Math.max(240, Math.round(nextW));
+                viewH = Math.max(540, Math.round(nextH));
+
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvasEl.width = Math.max(240, Math.round(viewW * dpr));
+                canvasEl.height = Math.max(540, Math.round(viewH * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                if (typeof motya !== 'undefined' && motya) {
+                    clampEntityInsideArena(motya);
+                }
+                if (typeof clones !== 'undefined' && Array.isArray(clones)) {
+                    for (let i = 0; i < clones.length; i++) {
+                        clampEntityInsideArena(clones[i]);
+                    }
+                }
+            }
+
+            const MOTYA_STYLE = {
+                hoodie: '#3b82f6',
+                hoodieDark: '#1d4ed8',
+                hair: '#451a03',
+                pants: '#1e293b',
+                sneaker: '#f97316'
+            };
+
+            const GLEB_STYLE = {
+                hoodie: '#9333ea',
+                hoodieDark: '#581c87',
+                hair: '#0f172a',
+                pants: '#1e1b4b',
+                sneaker: '#22d3ee'
+            };
+
+            const CLONE_STYLES = [
+                { hoodie: '#10b981', hoodieDark: '#047857', hair: '#312e81', pants: '#0f172a', sneaker: '#facc15' },
+                { hoodie: '#ec4899', hoodieDark: '#9d174d', hair: '#451a03', pants: '#1e293b', sneaker: '#38bdf8' },
+                { hoodie: '#f59e0b', hoodieDark: '#b45309', hair: '#18181b', pants: '#27272a', sneaker: '#a3e635' },
+                { hoodie: '#06b6d4', hoodieDark: '#0e7490', hair: '#3f2e21', pants: '#1e293b', sneaker: '#fb7185' }
+            ];
+
+            function makeHuman(label, x, y, palette, isClone) {
+                return {
+                    label: label || 'Мотя',
+                    x: x,
+                    y: y,
+                    vx: 0,
+                    vy: 0,
+                    radius: 26,
+                    facing: 1,
+                    walkPhase: 0,
+                    hitTimer: 0,
+                    dizzyTimer: 0,
+                    squashX: 1,
+                    squashY: 1,
+                    speech: '',
+                    speechTimer: 0,
+                    palette: palette || MOTYA_STYLE,
+                    isClone: Boolean(isClone)
+                };
+            }
+
+            let motya = makeHuman('Мотя', 195, 360, MOTYA_STYLE, false);
+            let clones = [];
+            let bolts = [];
+            let particles = [];
+            let popups = [];
+            let thrownSmokeItems = [];
+
+            let glebDash = {
+                active: false,
+                stage: 'in', // 'in' | 'out'
+                x: 0,
+                y: 0,
+                startX: 0,
+                hitX: 0,
+                dir: 1,
+                timer: 0,
+                duration: 0.44,
+                struck: false,
+                bubble: '',
+                bubbleTimer: 0
+            };
+
+            let godModeActive = false;
+            let antiSmokeActive = false;
+            let offensePoints = 0;
+            let hitsTotal = 0;
+            let comboStreak = 0;
+            let comboTimer = 0;
+            let angerPercent = 0;
+
+            let smokesBlockedCount = 0;
+            let puffsCompletedCount = 0;
+
+            let smokeAttempt = {
+                active: false,
+                progress: 0, // 0..1
+                cooldown: 1.1,
+                kind: 'сигарету' // 'сигарету' | 'вейп'
+            };
+
+            let blackHolePos = { x: 195, y: 340, timer: 0 };
+            let slowMoTimer = 0;
+            let screenShakeTimer = 0;
+
+            const COOLDOWN_CAPS = { 1: 2.2, 2: 3.4, 3: 3.6, 4: 1.8, 5: 1.6, 6: 1.0 };
+            const cooldownLeft = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+
+            const recordsData = {
+                maxScore: 0,
+                maxCombo: 0,
+                totalHits: 0,
+                smokesBlocked: 0,
+                puffsDone: 0
+            };
+
+            // =================================================================
+            // 3. РЕПЛИКИ «АЙ!», АНТИ-ДЫМ И ИГРОВЫЕ ДЕЙСТВИЯ
+            // =================================================================
+            const OUCH_LINES = [
+                'Ай! Больно же!',
+                'Ай! Хватит!',
+                'Ай-ай-ай!',
+                'Ай! За что?!',
+                'Ай! Я обиделся!'
+            ];
+
+            function pushPopup(x, y, text, color) {
+                popups.push({
+                    x: x,
+                    y: y,
+                    text: text,
+                    color: color || '#fde047',
+                    life: 0.95,
+                    maxLife: 0.95
+                });
+            }
+
+            function emitParticles(x, y, color, count) {
+                for (let i = 0; i < count; i++) {
+                    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                    const spd = 75 + Math.random() * 195;
+                    particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd - 55,
+                        size: 3.5 + Math.random() * 4,
+                        color: color,
+                        life: 0.45 + Math.random() * 0.3,
+                        maxLife: 0.75
+                    });
+                }
+            }
+
+            function sayOuch(ent, fromGleb) {
+                if (!ent) return;
+                const line = fromGleb
+                    ? 'Ай! Глеб, ну ты жёсткий!'
+                    : OUCH_LINES[(hitsTotal + Math.floor(Math.random() * OUCH_LINES.length)) % OUCH_LINES.length];
+                ent.speech = line;
+                ent.speechTimer = 1.45;
+            }
+
+            function getSmokePropPosition() {
+                const handX = motya.x + motya.facing * 22;
+                const handY = motya.y - 16;
+                return { x: handX, y: handY };
+            }
+
+            window.toggleAntiSmoke = function () {
+                ensureAudioReady();
+                antiSmokeActive = !antiSmokeActive;
+                const btn = document.getElementById('antiSmokeToggleBtn');
+                if (btn) {
+                    btn.textContent = antiSmokeActive ? '🚭 Анти-дым: ВКЛ' : '🚭 Анти-дым: ВЫКЛ';
+                    btn.classList.toggle('active', antiSmokeActive);
+                }
+                if (antiSmokeActive) {
+                    smokeAttempt.active = true;
+                    smokeAttempt.progress = 0.12;
+                    smokeAttempt.kind = Math.random() < 0.5 ? 'сигарету' : 'вейп';
+                    motya.speech = 'Дай хоть ' + smokeAttempt.kind + ' достану...';
+                    motya.speechTimer = 1.5;
+                } else {
+                    smokeAttempt.active = false;
+                    smokeAttempt.progress = 0;
+                }
+                syncHud();
+            };
+
+            window.knockOutSmoke = function (reasonLabel) {
+                ensureAudioReady();
+                if (!smokeAttempt.active) {
+                    pushPopup(motya.x, motya.y - 68, '🚭 Мотя сейчас не курит', '#94a3b8');
+                    return;
+                }
+                const pos = getSmokePropPosition();
+                smokeAttempt.active = false;
+                smokeAttempt.progress = 0;
+                smokeAttempt.cooldown = 1.4;
+
+                smokesBlockedCount += 1;
+                recordsData.smokesBlocked += 1;
+                const bonus = godModeActive ? 70 : 35;
+                offensePoints += bonus;
+                comboStreak += 1;
+                comboTimer = 2.5;
+                angerPercent = Math.min(100, angerPercent + 12);
+                if (offensePoints > recordsData.maxScore) recordsData.maxScore = offensePoints;
+                if (comboStreak > recordsData.maxCombo) recordsData.maxCombo = comboStreak;
+
+                thrownSmokeItems.push({
+                    x: pos.x,
+                    y: pos.y,
+                    vx: -motya.facing * (240 + Math.random() * 120),
+                    vy: -260 - Math.random() * 90,
+                    rot: 0,
+                    vRot: (Math.random() < 0.5 ? -1 : 1) * 11,
+                    isVape: smokeAttempt.kind === 'вейп',
+                    life: 1.15
+                });
+
+                motya.vx += -motya.facing * 150;
+                motya.vy -= 90;
+                motya.hitTimer = 0.25;
+                sayOuch(motya, false);
+
+                pushPopup(motya.x, motya.y - 72, (reasonLabel ? reasonLabel + ' ' : '') + 'Ай! 🚭 Облом! Не покурил! +' + bonus, '#34d399');
+                emitParticles(pos.x, pos.y, '#34d399', 10);
+                emitParticles(pos.x, pos.y, '#fde047', 6);
+                playActionSound('smoke_knock', 'smoke_knock');
+                syncHud();
+            };
+
+            function triggerSmokePuff() {
+                const pos = getSmokePropPosition();
+                smokeAttempt.active = false;
+                smokeAttempt.progress = 0;
+                smokeAttempt.cooldown = 2.2;
+
+                puffsCompletedCount += 1;
+                recordsData.puffsDone += 1;
+                angerPercent = Math.max(0, angerPercent - 12);
+                motya.speech = 'Фух... затяжка прошла.';
+                motya.speechTimer = 1.5;
+
+                for (let i = 0; i < 12; i++) {
+                    particles.push({
+                        x: pos.x + (Math.random() - 0.5) * 14,
+                        y: pos.y - 6 + (Math.random() - 0.5) * 10,
+                        vx: (Math.random() - 0.5) * 45 + motya.facing * 24,
+                        vy: -28 - Math.random() * 42,
+                        size: 7 + Math.random() * 7,
+                        color: '#cbd5e1',
+                        life: 0.9 + Math.random() * 0.45,
+                        maxLife: 1.35
+                    });
+                }
+                pushPopup(pos.x, pos.y - 24, '💨 Затяжка!', '#cbd5e1');
+                playActionSound('puff', 'smoke_knock');
+                syncHud();
+            }
+
+            function applyHitToEntity(ent, impX, impY, pts, prefixTag, soundEffect, slotKey, fromGleb) {
+                if (!ent) return;
+                ensureAudioReady();
+                clampEntityInsideArena(ent);
+
+                if (!ent.isClone && smokeAttempt.active) {
+                    knockOutSmoke('🚭 Сбито ударом!');
+                }
+
+                const mult = godModeActive ? 2 : 1;
+                const earned = Math.max(10, Math.round(pts * mult));
+
+                ent.vx += impX;
+                ent.vy += impY;
+                ent.squashX = 1.26;
+                ent.squashY = 0.78;
+                ent.hitTimer = 0.28;
+                ent.dizzyTimer = Math.min(2.5, ent.dizzyTimer + 0.65);
+                if (Math.abs(impX) > 15) {
+                    ent.facing = impX >= 0 ? 1 : -1;
+                }
+
+                hitsTotal += 1;
+                recordsData.totalHits += 1;
+                comboStreak += 1;
+                comboTimer = 2.4;
+                offensePoints += earned;
+                angerPercent = Math.min(100, angerPercent + (godModeActive ? 14 : 9));
+
+                if (offensePoints > recordsData.maxScore) recordsData.maxScore = offensePoints;
+                if (comboStreak > recordsData.maxCombo) recordsData.maxCombo = comboStreak;
+
+                screenShakeTimer = Math.max(screenShakeTimer, 0.14);
+                sayOuch(ent, Boolean(fromGleb));
+                pushPopup(ent.x, ent.y - 52, (prefixTag ? prefixTag + ' ' : '') + 'Ай! +' + earned, fromGleb ? '#e879f9' : '#fb7185');
+                emitParticles(ent.x, ent.y - 12, fromGleb ? '#c084fc' : '#f43f5e', 11);
+                playActionSound(soundEffect || 'ouch', slotKey || soundEffect || 'ouch');
+                syncHud();
+            }
+
+            window.glebStrikeMotya = function () {
+                ensureAudioReady();
+                clampEntityInsideArena(motya);
+                const fromRight = motya.x > viewW * 0.5;
+                const dir = fromRight ? -1 : 1;
+                const startX = fromRight ? (viewW + 34) : -34;
+                const hitX = Math.max(54, Math.min(viewW - 54, motya.x - dir * 28));
+
+                glebDash.active = true;
+                glebDash.stage = 'in';
+                glebDash.x = startX;
+                glebDash.y = motya.y;
+                glebDash.startX = startX;
+                glebDash.hitX = hitX;
+                glebDash.dir = dir;
+                glebDash.timer = 0;
+                glebDash.duration = 0.44;
+                glebDash.struck = false;
+                glebDash.bubble = 'Глеб: На тебе!';
+                glebDash.bubbleTimer = 1.25;
+
+                pushPopup(hitX, motya.y - 68, '👊 Глеб бежит!', '#c084fc');
+            };
+
+            window.doPunch = function () {
+                const dir = motya.facing || 1;
+                applyHitToEntity(motya, dir * 320, -220, 25, '🥊', 'punch', 'punch', false);
+                for (let i = 0; i < clones.length; i++) {
+                    applyHitToEntity(clones[i], dir * 270, -190, 15, '', 'punch', 'punch', false);
+                }
+            };
+
+            window.doKick = function () {
+                const dir = motya.facing || 1;
+                applyHitToEntity(motya, dir * 480, -330, 40, '🦵', 'kick', 'kick', false);
+                for (let i = 0; i < clones.length; i++) {
+                    applyHitToEntity(clones[i], dir * 410, -280, 20, '', 'kick', 'kick', false);
+                }
+            };
+
+            window.toggleGodMode = function () {
+                ensureAudioReady();
+                godModeActive = !godModeActive;
+                const btn = document.getElementById('godModeToggleBtn');
+                if (btn) {
+                    btn.textContent = godModeActive ? '⚡ Бог: ВКЛ' : '⚡ Бог: ВЫКЛ';
+                    btn.classList.toggle('active', godModeActive);
+                }
+                syncHud();
+                playActionSound('power', 'god_5');
+                if (godModeActive) {
+                    motya.speech = 'О нет, только не Режим Бога!';
+                    motya.speechTimer = 1.5;
+                    pushPopup(motya.x, motya.y - 54, 'РЕЖИМ БОГА ВКЛ!', '#fde047');
+                }
+            };
+
+            window.useGodAbility = function (id) {
+                ensureAudioReady();
+                if (!godModeActive) {
+                    motya.speech = 'Включи «Бог: ВКЛ» сверху!';
+                    motya.speechTimer = 1.4;
+                    pushPopup(motya.x, motya.y - 52, 'Включи «Бог: ВКЛ»', '#fbbf24');
+                    return;
+                }
+                if (cooldownLeft[id] > 0) return;
+                cooldownLeft[id] = COOLDOWN_CAPS[id] || 2.0;
+
+                const allTargets = [motya].concat(clones);
+                const slotKey = 'god_' + id;
+
+                if (id === 1) {
+                    // ⚡ Молния
+                    allTargets.forEach(function (t, idx) {
+                        bolts.push({
+                            x: t.x,
+                            topY: getSafeTopY() + 10,
+                            botY: t.y + 24,
+                            life: 0.28,
+                            maxLife: 0.28
+                        });
+                        const sign = idx % 2 === 0 ? 1 : -1;
+                        applyHitToEntity(t, sign * 380, -410, 65, '⚡', 'lightning', slotKey, false);
+                    });
+                    screenShakeTimer = 0.24;
+                } else if (id === 2) {
+                    // 🕳️ Чёрная дыра / Антигравитация
+                    blackHolePos.x = viewW * 0.5;
+                    blackHolePos.y = (getSafeTopY() + getSafeBottomY()) * 0.48;
+                    blackHolePos.timer = 2.2;
+                    allTargets.forEach(function (t) {
+                        const dx = blackHolePos.x - t.x;
+                        const dy = blackHolePos.y - t.y;
+                        applyHitToEntity(t, dx * 2.1, dy * 2.1 - 180, 55, '🕳️', 'hole', slotKey, false);
+                    });
+                } else if (id === 3) {
+                    // ❄️ Слоу-мо
+                    slowMoTimer = 3.6;
+                    pushPopup(motya.x, motya.y - 54, '❄️ СЛОУ-МО!', '#38bdf8');
+                    playActionSound('slow', slotKey);
+                } else if (id === 4) {
+                    // 🚀 Ракет-толчок
+                    allTargets.forEach(function (t) {
+                        const dir = t.facing || 1;
+                        applyHitToEntity(t, dir * 700, -460, 75, '🚀', 'rocket', slotKey, false);
+                    });
+                    screenShakeTimer = 0.22;
+                } else if (id === 5) {
+                    // 👥 Клоны Моти
+                    if (clones.length >= 4) clones.shift();
+                    const pal = CLONE_STYLES[clones.length % CLONE_STYLES.length];
+                    const spreadX = ((clones.length % 3) - 1) * 54;
+                    const clone = makeHuman(
+                        'Клон #' + (clones.length + 1),
+                        Math.max(45, Math.min(viewW - 45, motya.x + spreadX)),
+                        Math.max(getSafeTopY() + 65, motya.y - 36),
+                        pal,
+                        true
+                    );
+                    clone.vx = (Math.random() - 0.5) * 320;
+                    clone.vy = -210;
+                    clones.push(clone);
+                    offensePoints += 50;
+                    pushPopup(clone.x, clone.y - 50, '👥 КЛОН МОТИ!', '#c084fc');
+                    playActionSound('power', slotKey);
+                    syncHud();
+                } else if (id === 6) {
+                    // 🧹 Очистка
+                    clones = [];
+                    bolts = [];
+                    particles = [];
+                    popups = [];
+                    thrownSmokeItems = [];
+                    glebDash.active = false;
+                    blackHolePos.timer = 0;
+                    slowMoTimer = 0;
+                    motya.x = viewW * 0.5;
+                    motya.y = getSafeBottomY() - 36;
+                    motya.vx = 0;
+                    motya.vy = 0;
+                    motya.dizzyTimer = 0;
+                    motya.speech = 'Чисто! Но обида осталась!';
+                    motya.speechTimer = 1.5;
+                    pushPopup(motya.x, motya.y - 52, '🧹 ОЧИСТКА', '#34d399');
+                    playActionSound('power', slotKey);
+                }
+            };
+
+            window.resetGame = function () {
+                ensureAudioReady();
+                measureCanvasSize();
+                clones = [];
+                bolts = [];
+                particles = [];
+                popups = [];
+                thrownSmokeItems = [];
+                glebDash.active = false;
+                smokeAttempt.active = antiSmokeActive;
+                smokeAttempt.progress = 0;
+                smokeAttempt.cooldown = 1.0;
+                smokesBlockedCount = 0;
+                puffsCompletedCount = 0;
+                blackHolePos.timer = 0;
+                slowMoTimer = 0;
+                screenShakeTimer = 0;
+                offensePoints = 0;
+                hitsTotal = 0;
+                comboStreak = 0;
+                comboTimer = 0;
+                angerPercent = 0;
+
+                for (let k = 1; k <= 6; k++) cooldownLeft[k] = 0;
+
+                motya = makeHuman('Мотя', Math.round(viewW * 0.5), Math.round(getSafeBottomY() - 36), MOTYA_STYLE, false);
+                motya.speech = 'Ну вот опять...';
+                motya.speechTimer = 1.5;
+                syncHud();
+                playActionSound('power', 'god_6');
+            };
+
+            // =================================================================
+            // 4. МОДАЛЬНЫЕ ОКНА И РЕКОРДЫ
+            // =================================================================
+            window.openModal = function (modalId) {
+                ensureAudioReady();
+                if (modalId === 'soundsModal') {
+                    renderSoundSlotsModal();
+                } else if (modalId === 'recordsModal') {
+                    const el1 = document.getElementById('recMaxScore');
+                    const el2 = document.getElementById('recMaxCombo');
+                    const el3 = document.getElementById('recTotalHits');
+                    const el4 = document.getElementById('recSmokesBlocked');
+                    const el5 = document.getElementById('recPuffsDone');
+                    if (el1) el1.textContent = String(recordsData.maxScore);
+                    if (el2) el2.textContent = String(recordsData.maxCombo);
+                    if (el3) el3.textContent = String(recordsData.totalHits);
+                    if (el4) el4.textContent = String(recordsData.smokesBlocked);
+                    if (el5) el5.textContent = String(recordsData.puffsDone);
+                }
+                const backdrop = document.getElementById(modalId);
+                if (backdrop) backdrop.classList.add('is-open');
+            };
+
+            window.closeModal = function (modalId) {
+                const backdrop = document.getElementById(modalId);
+                if (backdrop) backdrop.classList.remove('is-open');
+            };
+
+            window.onModalBackdropClick = function (event, modalId) {
+                if (event && event.target && event.target.id === modalId) {
+                    window.closeModal(modalId);
+                }
+            };
+
+            window.resetRecords = function () {
+                recordsData.maxScore = 0;
+                recordsData.maxCombo = 0;
+                recordsData.totalHits = 0;
+                recordsData.smokesBlocked = 0;
+                recordsData.puffsDone = 0;
+                window.openModal('recordsModal');
+            };
+
+            function syncHud() {
+                const scoreEl = document.getElementById('hudScore');
+                const comboEl = document.getElementById('hudCombo');
+                const smokeEl = document.getElementById('hudSmokeStats');
+                const angerBar = document.getElementById('angerBarFill');
+                const angerPct = document.getElementById('angerPctText');
+
+                if (scoreEl) scoreEl.textContent = 'Обида: ' + offensePoints;
+                if (comboEl) comboEl.textContent = 'Комбо: x' + comboStreak;
+                if (smokeEl) smokeEl.textContent = '🚭 Сбито: ' + smokesBlockedCount + ' | Затяжек: ' + puffsCompletedCount;
+                if (angerBar) angerBar.style.width = Math.max(0, Math.min(100, angerPercent)) + '%';
+                if (angerPct) angerPct.textContent = Math.round(angerPercent) + '%';
+
+                for (let id = 1; id <= 6; id++) {
+                    const btn = document.getElementById('godBtn' + id);
+                    const cdLabel = document.getElementById('cdText' + id);
+                    if (!btn) continue;
+                    btn.classList.toggle('locked', !godModeActive);
+                    btn.classList.toggle('ready', godModeActive && cooldownLeft[id] <= 0);
+                    btn.classList.toggle('cooling', cooldownLeft[id] > 0);
+                    if (cdLabel && cooldownLeft[id] > 0) {
+                        cdLabel.textContent = cooldownLeft[id].toFixed(1) + 's';
+                    }
+                }
+            }
+
+            // =================================================================
+            // 5. УПРАВЛЕНИЕ: ТАП/ДРАГ С БРОСКОМ, ДЖОЙСТИК И КЛАВИАТУРА
+            // =================================================================
+            let joyVector = { x: 0, y: 0 };
+            let joyPointerId = null;
+
+            const joyPadEl = document.getElementById('joyPad');
+            const joyKnobEl = document.getElementById('joyKnob');
+
+            function updateJoystickFromClient(clientX, clientY) {
+                if (!joyPadEl || !joyKnobEl) return;
+                const rect = joyPadEl.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                const maxR = Math.max(18, rect.width * 0.36);
+
+                let dx = clientX - cx;
+                let dy = clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxR && dist > 0) {
+                    dx = (dx / dist) * maxR;
+                    dy = (dy / dist) * maxR;
+                }
+                joyKnobEl.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+                joyVector.x = dx / maxR;
+                joyVector.y = dy / maxR;
+            }
+
+            function resetJoystick() {
+                joyPointerId = null;
+                joyVector.x = 0;
+                joyVector.y = 0;
+                if (joyKnobEl) {
+                    joyKnobEl.style.transform = 'translate(0px, 0px)';
+                }
+            }
+
+            if (joyPadEl) {
+                joyPadEl.addEventListener('pointerdown', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    ensureAudioReady();
+                    joyPointerId = e.pointerId;
+                    try { joyPadEl.setPointerCapture(e.pointerId); } catch (err) {}
+                    updateJoystickFromClient(e.clientX, e.clientY);
+                }, { passive: false });
+
+                joyPadEl.addEventListener('pointermove', function (e) {
+                    if (e.pointerId !== joyPointerId) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    updateJoystickFromClient(e.clientX, e.clientY);
+                }, { passive: false });
+
+                joyPadEl.addEventListener('pointerup', function (e) {
+                    if (e.pointerId === joyPointerId) resetJoystick();
+                });
+
+                joyPadEl.addEventListener('pointercancel', function (e) {
+                    if (e.pointerId === joyPointerId) resetJoystick();
+                });
+            }
+
+            let draggedTarget = null;
+            let dragPointerId = null;
+            let lastPointerPos = { x: 0, y: 0 };
+            let smoothThrowVel = { x: 0, y: 0 };
+
+            function toCanvasLocal(clientX, clientY) {
+                const rect = canvasEl.getBoundingClientRect();
+                const scaleX = rect.width > 0 ? (viewW / rect.width) : 1;
+                const scaleY = rect.height > 0 ? (viewH / rect.height) : 1;
+                return {
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
+                };
+            }
+
+            function findHitHuman(px, py) {
+                const candidates = [motya].concat(clones);
+                for (let i = candidates.length - 1; i >= 0; i--) {
+                    const c = candidates[i];
+                    if (Math.hypot(px - c.x, py - (c.y - 6)) <= c.radius + 16) {
+                        return c;
+                    }
+                }
+                return null;
+            }
+
+            canvasEl.addEventListener('pointerdown', function (e) {
+                e.preventDefault();
+                ensureAudioReady();
+                const pt = toCanvasLocal(e.clientX, e.clientY);
+
+                if (smokeAttempt.active) {
+                    const sp = getSmokePropPosition();
+                    if (Math.hypot(pt.x - sp.x, pt.y - sp.y) <= 36) {
+                        knockOutSmoke('🚭 Сбито тапом!');
+                        return;
+                    }
+                }
+
+                const hitEnt = findHitHuman(pt.x, pt.y);
+                if (hitEnt) {
+                    draggedTarget = hitEnt;
+                    dragPointerId = e.pointerId;
+                    lastPointerPos.x = pt.x;
+                    lastPointerPos.y = pt.y;
+                    smoothThrowVel.x = 0;
+                    smoothThrowVel.y = 0;
+                    hitEnt.vx = 0;
+                    hitEnt.vy = 0;
+                    try { canvasEl.setPointerCapture(e.pointerId); } catch (err) {}
+                    applyHitToEntity(hitEnt, (pt.x - hitEnt.x) * 4.2, -130, 20, '✋', 'ouch', 'ouch', false);
+                } else {
+                    const ang = Math.atan2(pt.y - motya.y, pt.x - motya.x);
+                    applyHitToEntity(motya, Math.cos(ang) * 320, Math.sin(ang) * 320 - 150, 22, '💥', 'ouch', 'ouch', false);
+                }
+            }, { passive: false });
+
+            canvasEl.addEventListener('pointermove', function (e) {
+                if (!draggedTarget || e.pointerId !== dragPointerId) return;
+                e.preventDefault();
+                const pt = toCanvasLocal(e.clientX, e.clientY);
+                const dx = pt.x - lastPointerPos.x;
+                const dy = pt.y - lastPointerPos.y;
+
+                draggedTarget.x = pt.x;
+                draggedTarget.y = pt.y;
+                clampEntityInsideArena(draggedTarget);
+
+                const instVx = dx * 28;
+                const instVy = dy * 28;
+                smoothThrowVel.x = smoothThrowVel.x * 0.55 + instVx * 0.45;
+                smoothThrowVel.y = smoothThrowVel.y * 0.55 + instVy * 0.45;
+
+                lastPointerPos.x = pt.x;
+                lastPointerPos.y = pt.y;
+            }, { passive: false });
+
+            function finishDragThrow(e) {
+                if (!draggedTarget) return;
+                if (e && dragPointerId !== null && e.pointerId !== dragPointerId) return;
+                const ent = draggedTarget;
+                draggedTarget = null;
+                dragPointerId = null;
+
+                const vx = Math.max(-950, Math.min(950, smoothThrowVel.x));
+                const vy = Math.max(-950, Math.min(950, smoothThrowVel.y));
+                const speed = Math.hypot(vx, vy);
+
+                if (speed > 110) {
+                    applyHitToEntity(ent, vx, vy, Math.round(speed * 0.08), '🌪️', 'kick', 'ouch', false);
+                } else {
+                    ent.vx = vx * 0.4;
+                    ent.vy = vy * 0.4;
+                }
+                smoothThrowVel.x = 0;
+                smoothThrowVel.y = 0;
+            }
+
+            canvasEl.addEventListener('pointerup', finishDragThrow);
+            canvasEl.addEventListener('pointercancel', finishDragThrow);
+
+            const pressedKeys = Object.create(null);
+
+            window.addEventListener('keydown', function (e) {
+                const code = e.code || '';
+                pressedKeys[code] = true;
+                ensureAudioReady();
+
+                if (code === 'Digit1' || code === 'Numpad1') window.useGodAbility(1);
+                else if (code === 'Digit2' || code === 'Numpad2') window.useGodAbility(2);
+                else if (code === 'Digit3' || code === 'Numpad3') window.useGodAbility(3);
+                else if (code === 'Digit4' || code === 'Numpad4') window.useGodAbility(4);
+                else if (code === 'Digit5' || code === 'Numpad5') window.useGodAbility(5);
+                else if (code === 'Digit6' || code === 'Numpad6') window.useGodAbility(6);
+                else if (code === 'Space') {
+                    e.preventDefault();
+                    window.doPunch();
+                } else if (code === 'KeyG') {
+                    e.preventDefault();
+                    window.glebStrikeMotya();
+                } else if (code === 'KeyS') {
+                    e.preventDefault();
+                    window.toggleAntiSmoke();
+                } else if (code === 'KeyF') {
+                    e.preventDefault();
+                    window.knockOutSmoke('🚭 Выбито!');
+                } else if (code === 'Escape') {
+                    window.closeModal('soundsModal');
+                    window.closeModal('recordsModal');
+                    window.closeModal('helpModal');
+                }
+            });
+
+            window.addEventListener('keyup', function (e) {
+                const code = e.code || '';
+                pressedKeys[code] = false;
+            });
+
+            // =================================================================
+            // 6. ФИЗИКА И ОТРИСОВКА ШАРНИРНОГО ЧЕЛОВЕЧКА МОТИ, КЛОНОВ И ГЛЕБА
+            // =================================================================
+            let simTime = 0;
+
+            function stepHumanPhysics(ent, dt, pushX, pushY) {
+                if (!ent || dt <= 0) return;
+
+                if (ent === draggedTarget) {
+                    clampEntityInsideArena(ent);
+                    return;
+                }
+
+                if (ent.hitTimer > 0) ent.hitTimer = Math.max(0, ent.hitTimer - dt);
+                if (ent.dizzyTimer > 0) ent.dizzyTimer = Math.max(0, ent.dizzyTimer - dt);
+                if (ent.speechTimer > 0) {
+                    ent.speechTimer = Math.max(0, ent.speechTimer - dt);
+                    if (ent.speechTimer === 0) ent.speech = '';
+                }
+
+                ent.squashX += (1 - ent.squashX) * Math.min(1, dt * 14);
+                ent.squashY += (1 - ent.squashY) * Math.min(1, dt * 14);
+
+                if (Math.abs(pushX) > 0.02 || Math.abs(pushY) > 0.02) {
+                    const accel = godModeActive ? 960 : 680;
+                    ent.vx += pushX * accel * dt;
+                    ent.vy += pushY * accel * dt;
+                    if (Math.abs(pushX) > 0.1) {
+                        ent.facing = pushX >= 0 ? 1 : -1;
+                    }
+                }
+
+                if (blackHolePos.timer > 0) {
+                    const dx = blackHolePos.x - ent.x;
+                    const dy = blackHolePos.y - ent.y;
+                    const dist = Math.max(24, Math.hypot(dx, dy));
+                    const pull = 520;
+                    ent.vx += (dx / dist) * pull * dt;
+                    ent.vy += (dy / dist) * pull * dt;
+                } else {
+                    const gravity = godModeActive ? 420 : 680;
+                    ent.vy += gravity * dt;
+                }
+
+                const damping = Math.exp(-2.1 * dt);
+                ent.vx *= damping;
+                ent.vy *= damping;
+
+                ent.x += ent.vx * dt;
+                ent.y += ent.vy * dt;
+
+                const speed = Math.hypot(ent.vx, ent.vy);
+                if (speed > 18) {
+                    ent.walkPhase += speed * 0.045 * dt;
+                } else {
+                    ent.walkPhase += 2.2 * dt;
+                }
+
+                clampEntityInsideArena(ent);
+            }
+
+            function updateSimulation(rawDt) {
+                const clampedDt = Math.max(0.001, Math.min(0.05, rawDt));
+                if (slowMoTimer > 0) {
+                    slowMoTimer = Math.max(0, slowMoTimer - clampedDt);
+                }
+                const dt = slowMoTimer > 0 ? clampedDt * 0.42 : clampedDt;
+                simTime += dt;
+
+                if (screenShakeTimer > 0) {
+                    screenShakeTimer = Math.max(0, screenShakeTimer - clampedDt);
+                }
+                if (blackHolePos.timer > 0) {
+                    blackHolePos.timer = Math.max(0, blackHolePos.timer - dt);
+                }
+
+                if (comboStreak > 0) {
+                    comboTimer -= clampedDt;
+                    if (comboTimer <= 0) {
+                        comboStreak = 0;
+                        syncHud();
+                    }
+                }
+
+                for (let id = 1; id <= 6; id++) {
+                    if (cooldownLeft[id] > 0) {
+                        cooldownLeft[id] = Math.max(0, cooldownLeft[id] - clampedDt);
+                    }
+                }
+
+                let kx = (pressedKeys.KeyD || pressedKeys.ArrowRight ? 1 : 0) - (pressedKeys.KeyA || pressedKeys.ArrowLeft ? 1 : 0);
+                let ky = (pressedKeys.KeyS || pressedKeys.ArrowDown ? 1 : 0) - (pressedKeys.KeyW || pressedKeys.ArrowUp ? 1 : 0);
+                const kLen = Math.hypot(kx, ky);
+                if (kLen > 1) {
+                    kx /= kLen;
+                    ky /= kLen;
+                }
+
+                const moveX = Math.abs(joyVector.x) > 0.06 ? joyVector.x : kx;
+                const moveY = Math.abs(joyVector.y) > 0.06 ? joyVector.y : ky;
+
+                stepHumanPhysics(motya, dt, moveX, moveY);
+                for (let i = 0; i < clones.length; i++) {
+                    stepHumanPhysics(clones[i], dt, 0, 0);
+                }
+
+                // Анимация пробежки и удара Глеба
+                if (glebDash.active) {
+                    glebDash.timer += dt;
+                    if (glebDash.bubbleTimer > 0) {
+                        glebDash.bubbleTimer = Math.max(0, glebDash.bubbleTimer - dt);
+                        if (glebDash.bubbleTimer === 0) glebDash.bubble = '';
+                    }
+                    const halfTime = glebDash.duration * 0.52;
+                    if (glebDash.stage === 'in') {
+                        const p = Math.min(1, glebDash.timer / halfTime);
+                        glebDash.x = glebDash.startX + (glebDash.hitX - glebDash.startX) * p;
+                        glebDash.y = motya.y;
+                        if (!glebDash.struck && Math.abs(glebDash.x - motya.x) <= 44) {
+                            glebDash.struck = true;
+                            applyHitToEntity(motya, glebDash.dir * 540, -320, 50, '👊 Глеб!', 'gleb_hit', 'gleb_hit', true);
+                        }
+                        if (p >= 1) {
+                            glebDash.stage = 'out';
+                            glebDash.timer = 0;
+                        }
+                    } else {
+                        const outTime = Math.max(0.16, glebDash.duration - halfTime);
+                        const rp = Math.min(1, glebDash.timer / outTime);
+                        glebDash.x = glebDash.hitX + (glebDash.startX - glebDash.hitX) * rp;
+                        glebDash.y = motya.y;
+                        if (rp >= 1) {
+                            glebDash.active = false;
+                        }
+                    }
+                }
+
+                // Логика «🚭 Не дать покурить»
+                if (antiSmokeActive) {
+                    if (!smokeAttempt.active) {
+                        smokeAttempt.cooldown -= dt;
+                        if (smokeAttempt.cooldown <= 0) {
+                            smokeAttempt.active = true;
+                            smokeAttempt.progress = 0;
+                            smokeAttempt.kind = Math.random() < 0.5 ? 'сигарету' : 'вейп';
+                            motya.speech = 'Достану ' + smokeAttempt.kind + '...';
+                            motya.speechTimer = 1.4;
+                        }
+                    } else {
+                        smokeAttempt.progress += dt / 3.6;
+                        if (smokeAttempt.progress >= 1) {
+                            triggerSmokePuff();
+                        }
+                    }
+                } else {
+                    smokeAttempt.active = false;
+                    smokeAttempt.progress = 0;
+                }
+
+                // Обновление выбитых предметов курения
+                for (let i = thrownSmokeItems.length - 1; i >= 0; i--) {
+                    const item = thrownSmokeItems[i];
+                    item.vy += 640 * dt;
+                    item.x += item.vx * dt;
+                    item.y += item.vy * dt;
+                    item.rot += item.vRot * dt;
+                    item.life -= dt;
+                    if (item.life <= 0) thrownSmokeItems.splice(i, 1);
+                }
+
+                // Обновление молний
+                for (let i = bolts.length - 1; i >= 0; i--) {
+                    bolts[i].life -= clampedDt;
+                    if (bolts[i].life <= 0) bolts.splice(i, 1);
+                }
+
+                // Обновление частиц
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const pt = particles[i];
+                    pt.vy += 320 * dt;
+                    pt.x += pt.vx * dt;
+                    pt.y += pt.vy * dt;
+                    pt.life -= dt;
+                    if (pt.life <= 0) particles.splice(i, 1);
+                }
+
+                // Обновление всплывающих текстов
+                for (let i = popups.length - 1; i >= 0; i--) {
+                    popups[i].y -= 34 * clampedDt;
+                    popups[i].life -= clampedDt;
+                    if (popups[i].life <= 0) popups.splice(i, 1);
+                }
+
+                syncHud();
+            }
+
+            // Отрисовка шарнирного человечка (Мотя, клоны и Глеб)
+            function drawHumanFigure(ent, alphaOverride) {
+                if (!ent) return;
+                const pal = ent.palette || MOTYA_STYLE;
+                const dir = ent.facing >= 0 ? 1 : -1;
+                const swing = Math.sin(ent.walkPhase) * 0.55;
+                const isHit = ent.hitTimer > 0;
+                const isAngry = angerPercent >= 55;
+
+                ctx.save();
+                if (typeof alphaOverride === 'number') ctx.globalAlpha = alphaOverride;
+                ctx.translate(ent.x, ent.y);
+                ctx.scale(dir * ent.squashX, ent.squashY);
+
+                // Тень на полу/плоскости
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(0, 26, 22, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Дальняя рука
+                ctx.save();
+                ctx.translate(0, -8);
+                ctx.rotate(-swing * 0.85);
+                ctx.strokeStyle = pal.hoodieDark;
+                ctx.lineWidth = 7;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, 17);
+                ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath();
+                ctx.arc(0, 19, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Ноги и кроссовки
+                [-6, 6].forEach(function (hipX, legIdx) {
+                    const legAngle = legIdx === 0 ? swing : -swing;
+                    ctx.save();
+                    ctx.translate(hipX, 8);
+                    ctx.rotate(legAngle);
+                    ctx.strokeStyle = pal.pants;
+                    ctx.lineWidth = 7;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(0, 15);
+                    ctx.stroke();
+
+                    // Кроссовок
+                    ctx.fillStyle = pal.sneaker;
+                    ctx.beginPath();
+                    ctx.roundRect(-4, 13, 13, 6.5, 3);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // Туловище в худи
+                ctx.fillStyle = isHit ? '#fda4af' : pal.hoodie;
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(-11, -12, 22, 22, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                // Ближняя рука с кулаком
+                ctx.save();
+                ctx.translate(2, -8);
+                ctx.rotate(swing * 0.85 - (isHit ? 0.35 : 0));
+                ctx.strokeStyle = pal.hoodie;
+                ctx.lineWidth = 7.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, 17);
+                ctx.stroke();
+                ctx.fillStyle = isHit ? '#fecaca' : '#fde68a';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(0, 19.5, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                // Голова и причёска
+                const headY = -25;
+                ctx.fillStyle = isHit ? '#fecaca' : '#fde68a';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, headY, 13, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Волосы
+                ctx.fillStyle = pal.hair;
+                ctx.beginPath();
+                ctx.arc(0, headY - 3, 13.5, Math.PI * 0.95, Math.PI * 2.05);
+                ctx.fill();
+
+                // Глаза и брови (динамическая мимика)
+                ctx.fillStyle = '#0f172a';
+                if (isHit) {
+                    // Зажмуренные глаза при ударе
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(2, headY - 2); ctx.lineTo(8, headY + 1);
+                    ctx.moveTo(8, headY - 2); ctx.lineTo(2, headY + 1);
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(6, headY - 1, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Брови (обида / злость)
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (isAngry || isHit) {
+                    ctx.moveTo(2, headY - 6);
+                    ctx.lineTo(9, headY - 3.5);
+                } else {
+                    ctx.moveTo(2, headY - 5);
+                    ctx.lineTo(9, headY - 5.5);
+                }
+                ctx.stroke();
+
+                // Рот
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (isHit) {
+                    ctx.arc(6, headY + 5.5, 3.5, 0, Math.PI * 2);
+                } else if (isAngry) {
+                    ctx.moveTo(3, headY + 6.5);
+                    ctx.lineTo(9, headY + 4.5);
+                } else {
+                    ctx.moveTo(3, headY + 5.5);
+                    ctx.lineTo(8, headY + 5.5);
+                }
+                ctx.stroke();
+
+                ctx.restore();
+
+                // Звёздочки головокружения над головой (без зеркалирования текста)
+                if (ent.dizzyTimer > 0) {
+                    ctx.save();
+                    ctx.translate(ent.x, ent.y - 46);
+                    for (let s = 0; s < 3; s++) {
+                        const a = simTime * 5.2 + (s * Math.PI * 2) / 3;
+                        const sx = Math.cos(a) * 14;
+                        const sy = Math.sin(a) * 4.5;
+                        ctx.fillStyle = '#fde047';
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Подпись имени
+                ctx.save();
+                ctx.font = '800 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ent.isClone ? '#e9d5ff' : '#93c5fd';
+                ctx.fillText(ent.label, ent.x, ent.y + 39);
+                ctx.restore();
+
+                // Речевое облачко («Ай!» и реплики)
+                if (ent.speech && ent.speechTimer > 0) {
+                    ctx.save();
+                    ctx.font = '800 11px sans-serif';
+                    const textW = Math.min(220, ctx.measureText(ent.speech).width + 16);
+                    const boxX = Math.max(8, Math.min(viewW - textW - 8, ent.x - textW * 0.5));
+                    const boxY = Math.max(getSafeTopY() + 2, ent.y - 76);
+
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                    ctx.strokeStyle = isHit ? '#fb7185' : '#fde047';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.roundRect(boxX, boxY, textW, 22, 8);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(ent.speech, boxX + textW * 0.5, boxY + 11.5);
+                    ctx.restore();
+                }
+            }
+
+            function renderArena() {
+                try {
+                    ctx.clearRect(0, 0, viewW, viewH);
+
+                    ctx.save();
+                    if (screenShakeTimer > 0) {
+                        const mag = screenShakeTimer * 42;
+                        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+                    }
+
+                    // Тёмный фон арены с тонкой сеткой и полом
+                    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+                    grad.addColorStop(0, godModeActive ? '#1e1b4b' : '#0f172a');
+                    grad.addColorStop(0.65, '#090e1a');
+                    grad.addColorStop(1, '#050811');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, viewW, viewH);
+
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                    ctx.lineWidth = 1;
+                    const step = 36;
+                    for (let gx = 0; gx <= viewW; gx += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(gx, 0);
+                        ctx.lineTo(gx, viewH);
+                        ctx.stroke();
+                    }
+                    for (let gy = 0; gy <= viewH; gy += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, gy);
+                        ctx.lineTo(viewW, gy);
+                        ctx.stroke();
+                    }
+
+                    const floorY = getSafeBottomY();
+                    ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+                    ctx.fillRect(0, floorY, viewW, Math.max(20, viewH - floorY));
+                    ctx.strokeStyle = godModeActive ? 'rgba(250, 204, 21, 0.45)' : 'rgba(148, 163, 184, 0.28)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, floorY);
+                    ctx.lineTo(viewW, floorY);
+                    ctx.stroke();
+
+                    if (slowMoTimer > 0) {
+                        ctx.fillStyle = 'rgba(56, 189, 248, 0.1)';
+                        ctx.fillRect(0, 0, viewW, viewH);
+                    }
+
+                    // Чёрная дыра
+                    if (blackHolePos.timer > 0) {
+                        ctx.save();
+                        ctx.translate(blackHolePos.x, blackHolePos.y);
+                        ctx.rotate(simTime * 5);
+                        ctx.strokeStyle = '#c084fc';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 34, 0, Math.PI * 1.6);
+                        ctx.stroke();
+                        ctx.fillStyle = '#020617';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // Клоны Моти
+                    for (let i = 0; i < clones.length; i++) {
+                        drawHumanFigure(clones[i], 0.92);
+                    }
+
+                    // Сам Мотя
+                    drawHumanFigure(motya, 1.0);
+
+                    // Глеб при ударе
+                    if (glebDash.active) {
+                        const glebEnt = makeHuman('ГЛЕБ', glebDash.x, glebDash.y, GLEB_STYLE, true);
+                        glebEnt.facing = glebDash.dir;
+                        glebEnt.walkPhase = simTime * 20;
+                        glebEnt.hitTimer = glebDash.struck ? 0.14 : 0;
+                        glebEnt.speech = glebDash.bubbleTimer > 0 ? glebDash.bubble : '';
+                        glebEnt.speechTimer = glebDash.bubbleTimer;
+                        drawHumanFigure(glebEnt, 1.0);
+                    }
+
+                    // Активная попытка покурить и шкала затяжки над Мотей
+                    if (smokeAttempt.active) {
+                        const sp = getSmokePropPosition();
+                        ctx.save();
+                        if (smokeAttempt.kind === 'вейп') {
+                            ctx.fillStyle = '#38bdf8';
+                            ctx.fillRect(sp.x - 3, sp.y - 8, 6, 14);
+                            ctx.fillStyle = '#f43f5e';
+                            ctx.fillRect(sp.x - 3, sp.y - 9, 6, 3);
+                        } else {
+                            ctx.fillStyle = '#f8fafc';
+                            ctx.fillRect(sp.x - 5, sp.y - 2, 10, 4);
+                            ctx.fillStyle = '#f97316';
+                            ctx.fillRect(sp.x + 2, sp.y - 2, 4, 4);
+                            ctx.fillStyle = '#ef4444';
+                            ctx.beginPath();
+                            ctx.arc(sp.x + 6.5, sp.y, 2.5, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+
+                        // Шкала затяжки
+                        const barW = 56;
+                        const barH = 7;
+                        const bx = motya.x - barW * 0.5;
+                        const by = Math.max(getSafeTopY() + 6, motya.y - 94);
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                        ctx.fillRect(bx, by, barW, barH);
+                        ctx.fillStyle = '#14b8a6';
+                        ctx.fillRect(bx, by, barW * Math.max(0, Math.min(1, smokeAttempt.progress)), barH);
+                        ctx.strokeStyle = '#99f6e4';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(bx, by, barW, barH);
+                        ctx.restore();
+                    }
+
+                    // Выбитые сигареты / вейпы
+                    for (let i = 0; i < thrownSmokeItems.length; i++) {
+                        const it = thrownSmokeItems[i];
+                        ctx.save();
+                        ctx.translate(it.x, it.y);
+                        ctx.rotate(it.rot);
+                        ctx.fillStyle = it.isVape ? '#38bdf8' : '#f8fafc';
+                        ctx.fillRect(-6, -2.5, 12, 5);
+                        ctx.restore();
+                    }
+
+                    // Молнии
+                    for (let i = 0; i < bolts.length; i++) {
+                        const b = bolts[i];
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+                        ctx.strokeStyle = '#fde047';
+                        ctx.lineWidth = 3.5;
+                        ctx.beginPath();
+                        ctx.moveTo(b.x, b.topY);
+                        ctx.lineTo(b.x - 10, (b.topY + b.botY) * 0.5);
+                        ctx.lineTo(b.x + 8, (b.topY + b.botY) * 0.5 + 8);
+                        ctx.lineTo(b.x, b.botY);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Частицы
+                    for (let i = 0; i < particles.length; i++) {
+                        const pt = particles[i];
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                        ctx.fillStyle = pt.color;
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // Всплывающие надписи
+                    for (let i = 0; i < popups.length; i++) {
+                        const pop = popups[i];
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+                        ctx.font = '900 13px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillStyle = '#020617';
+                        ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+                        ctx.fillStyle = pop.color;
+                        ctx.fillText(pop.text, pop.x, pop.y);
+                        ctx.restore();
+                    }
+
+                    ctx.restore();
+                } catch (err) {}
+            }
+
+            // =================================================================
+            // 7. ЦИКЛ АНИМАЦИИ С WATCHDOG И ПЕРЕЗАПУСКОМ ПРИ ВОЗВРАТЕ НА ВКЛАДКУ
+            // =================================================================
+            let rafId = null;
+            let lastFrameMs = 0;
+            let lastHeartbeatMs = 0;
+
+            function tickFrame(nowMs) {
+                rafId = null;
+                const currentMs = typeof nowMs === 'number' ? nowMs : performance.now();
+                if (!lastFrameMs) lastFrameMs = currentMs;
+                const dtSec = (currentMs - lastFrameMs) / 1000;
+                lastFrameMs = currentMs;
+                lastHeartbeatMs = currentMs;
+
+                updateSimulation(dtSec);
+                renderArena();
+
+                rafId = requestAnimationFrame(tickFrame);
+            }
+
+            function ensureLoopRunning() {
+                const now = performance.now();
+                if (rafId === null || (now - lastHeartbeatMs > 900)) {
+                    if (rafId !== null) {
+                        try { cancelAnimationFrame(rafId); } catch (e) {}
+                        rafId = null;
+                    }
+                    lastFrameMs = now;
+                    lastHeartbeatMs = now;
+                    rafId = requestAnimationFrame(tickFrame);
+                }
+            }
+
+            function bootImmediately() {
+                window.closeModal('soundsModal');
+                window.closeModal('recordsModal');
+                window.closeModal('helpModal');
+
+                measureCanvasSize();
+                motya = makeHuman('Мотя', Math.round(viewW * 0.5), Math.round(getSafeBottomY() - 36), MOTYA_STYLE, false);
+                motya.speech = 'Ай? Я уже на арене!';
+                motya.speechTimer = 1.6;
+                renderSoundSlotsModal();
+                syncHud();
+                renderArena();
+
+                lastFrameMs = performance.now();
+                lastHeartbeatMs = lastFrameMs;
+                rafId = requestAnimationFrame(tickFrame);
+            }
+
+            window.addEventListener('resize', function () {
+                measureCanvasSize();
+                renderArena();
+                ensureLoopRunning();
+            });
+
+            window.addEventListener('load', function () {
+                measureCanvasSize();
+                renderArena();
+                ensureLoopRunning();
+            });
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', function () {
+                    measureCanvasSize();
+                    renderArena();
+                    ensureLoopRunning();
+                });
+            }
+
+            if (typeof ResizeObserver !== 'undefined' && phoneFrameEl) {
+                try {
+                    const ro = new ResizeObserver(function () {
+                        measureCanvasSize();
+                        renderArena();
+                    });
+                    ro.observe(phoneFrameEl);
+                } catch (e) {}
+            }
+
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) {
+                    resetJoystick();
+                    draggedTarget = null;
+                    dragPointerId = null;
+                    for (const k in pressedKeys) {
+                        pressedKeys[k] = false;
+                    }
+                    measureCanvasSize();
+                    lastFrameMs = performance.now();
+                    ensureLoopRunning();
+                    renderArena();
+                }
+            });
+
+            // Сторожевой таймер (watchdog) каждые 500 мс
+            setInterval(function () {
+                if (!document.hidden) {
+                    ensureLoopRunning();
+                }
+            }, 500);
+
+            bootImmediately();
+        })();
+    </script>
+</body>
+</html>
